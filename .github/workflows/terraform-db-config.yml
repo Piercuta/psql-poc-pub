@@ -96,3 +96,4 @@ jobs:
         with:
           working-directory: ${{ env.TF_WORKDIR }}
           title: 02-db-config
+          apply-args: -parallelism=1

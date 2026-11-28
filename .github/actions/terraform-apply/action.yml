@@ -11,6 +11,10 @@ inputs:
   title:
     description: Title shown in the report (usually the stack name).
     required: true
+  apply-args:
+    description: Extra arguments passed to terraform apply.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -20,11 +24,13 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         TITLE: ${{ inputs.title }}
+        APPLY_ARGS: ${{ inputs.apply-args }}
       run: |
         # A saved plan is not used on purpose: it would contain the generated
         # passwords and have to travel through an artifact.
         set +e
-        terraform apply -input=false -no-color -auto-approve -lock-timeout=5m 2>&1 | tee apply.txt
+        # shellcheck disable=SC2086
+        terraform apply -input=false -no-color -auto-approve -lock-timeout=5m ${APPLY_ARGS} 2>&1 | tee apply.txt
         code=${PIPESTATUS[0]}
         set -e
 

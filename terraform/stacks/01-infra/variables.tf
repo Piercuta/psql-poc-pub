@@ -35,9 +35,9 @@ variable "engine_version" {
 }
 
 variable "min_capacity" {
-  description = "Minimum Serverless v2 capacity in ACUs."
+  description = "Minimum Serverless v2 capacity in ACUs (0.5 avoids auto-pause flaky PAM auth)."
   type        = number
-  default     = 0
+  default     = 0.5
 }
 
 variable "max_capacity" {
