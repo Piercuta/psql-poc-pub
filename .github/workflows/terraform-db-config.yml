@@ -70,15 +70,14 @@ jobs:
           if ! command -v psql >/dev/null 2>&1; then
             sudo dnf install -y postgresql17 || sudo dnf install -y postgresql15
           fi
+          # Same creds as provider (local.master) — do not print the password.
           tf_out() { echo "$1" | terraform console | tr -d '"'; }
-          host=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_endpoint')
-          port=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_port')
-          secret_arn=$(tf_out 'data.terraform_remote_state.infra.outputs.master_user_secret_arn')
-          secret_json=$(aws secretsmanager get-secret-value --secret-id "${secret_arn}" --query SecretString --output text)
-          user=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["username"])')
+          host=$(tf_out 'local.db_host')
+          port=$(tf_out 'local.db_port')
+          user=$(tf_out 'local.master.username')
           export PGPASSWORD
-          PGPASSWORD=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["password"])')
-          echo "Preflight: host=${host} port=${port} user=${user}"
+          PGPASSWORD=$(echo 'local.master.password' | terraform console | tr -d '"')
+          echo "Preflight: host=${host} port=${port} user=${user} password_len=${#PGPASSWORD}"
           psql "host=${host} port=${port} dbname=postgres user=${user} sslmode=require connect_timeout=15" \
             -v ON_ERROR_STOP=1 -c 'SELECT current_user, current_database();'
           echo "Preflight OK"
@@ -119,14 +118,12 @@ jobs:
             sudo dnf install -y postgresql17 || sudo dnf install -y postgresql15
           fi
           tf_out() { echo "$1" | terraform console | tr -d '"'; }
-          host=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_endpoint')
-          port=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_port')
-          secret_arn=$(tf_out 'data.terraform_remote_state.infra.outputs.master_user_secret_arn')
-          secret_json=$(aws secretsmanager get-secret-value --secret-id "${secret_arn}" --query SecretString --output text)
-          user=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["username"])')
+          host=$(tf_out 'local.db_host')
+          port=$(tf_out 'local.db_port')
+          user=$(tf_out 'local.master.username')
           export PGPASSWORD
-          PGPASSWORD=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["password"])')
-          echo "Preflight: host=${host} port=${port} user=${user}"
+          PGPASSWORD=$(echo 'local.master.password' | terraform console | tr -d '"')
+          echo "Preflight: host=${host} port=${port} user=${user} password_len=${#PGPASSWORD}"
           psql "host=${host} port=${port} dbname=postgres user=${user} sslmode=require connect_timeout=15" \
             -v ON_ERROR_STOP=1 -c 'SELECT current_user, current_database();'
           echo "Preflight OK"
