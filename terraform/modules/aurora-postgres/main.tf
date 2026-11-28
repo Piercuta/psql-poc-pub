@@ -59,8 +59,13 @@ resource "aws_rds_cluster" "this" {
   engine             = "aurora-postgresql"
   engine_mode        = "provisioned" # Required for Serverless v2
   engine_version     = var.engine_version
-  database_name      = var.database_name
-  master_username    = var.master_username
+
+  # Fresh cluster only — restore from snapshot inherits these from the snapshot.
+  database_name   = var.snapshot_identifier == null ? var.database_name : null
+  master_username = var.snapshot_identifier == null ? var.master_username : null
+
+  # Restore from a cluster snapshot when provided (forces replacement if changed).
+  snapshot_identifier = var.snapshot_identifier
 
   # The master password is generated and rotated by RDS and stored in Secrets Manager.
   manage_master_user_password = true

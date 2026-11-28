@@ -46,6 +46,12 @@ variable "max_capacity" {
   default     = 3
 }
 
+variable "snapshot_identifier" {
+  description = "Aurora cluster snapshot to restore from. Set to null to create an empty cluster."
+  type        = string
+  default     = "psql-poc-dev-snap-1"
+}
+
 variable "github_repository" {
   description = "GitHub repository (owner/name) whose workflows run on the CodeBuild runner."
   type        = string

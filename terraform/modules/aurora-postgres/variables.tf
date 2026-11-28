@@ -30,9 +30,19 @@ variable "database_name" {
 }
 
 variable "master_username" {
-  description = "Master username of the cluster."
+  description = "Master username of the cluster (ignored when restoring from a snapshot)."
   type        = string
   default     = "postgres_admin"
+}
+
+variable "snapshot_identifier" {
+  description = <<-EOT
+    Optional DB cluster snapshot identifier or ARN to restore from.
+    When set, database_name and master_username are taken from the snapshot
+    (changing this after create forces cluster replacement).
+  EOT
+  type        = string
+  default     = null
 }
 
 variable "min_capacity" {

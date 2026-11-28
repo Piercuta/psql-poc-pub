@@ -23,9 +23,10 @@ module "aurora" {
   subnet_ids          = module.network.isolated_subnet_ids
   allowed_cidr_blocks = [module.network.vpc_cidr]
 
-  engine_version = var.engine_version
-  min_capacity   = var.min_capacity
-  max_capacity   = var.max_capacity
+  engine_version      = var.engine_version
+  min_capacity        = var.min_capacity
+  max_capacity        = var.max_capacity
+  snapshot_identifier = var.snapshot_identifier
 
   # Dev settings: easy teardown.
   deletion_protection = false
