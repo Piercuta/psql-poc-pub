@@ -45,3 +45,5 @@ configuration:
     - { username: etl_worker, authentication: iam } # nightly ingestion jobs
     - { username: bi_reader, authentication: iam } # BI dashboards
     - { username: support_readonly, authentication: iam } # customer support tooling
+
+  mappings: []
