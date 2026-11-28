@@ -51,25 +51,15 @@ configuration:
   # Mappings must not reference retired schemas.
   mappings:
     # Ownership
-    - { level: owner, username: shop_owner, database: shop }
-    - { level: owner, username: analytics_owner, database: analytics }
     - { level: owner, username: bi_admin, database: analytics, schema: reporting } # overrides analytics_owner
 
     # Shop backend: writes orders, only reads the catalog
     - { level: writer, username: shop_api, database: shop, schema: orders }
     - { level: reader, username: shop_api, database: shop, schema: catalog }
 
-    # Customer support: read-only on the whole shop
-    - { level: reader, username: support_readonly, database: shop }
-
-    # ETL: extracts from the shop, loads staging (raw is retired — no mapping)
-    - { level: reader, username: etl_worker, database: shop }
-    - { level: writer, username: etl_worker, database: analytics, schema: staging }
-
-    # BI dashboards: read-only on the reporting layer
+    # ETL: extracts from the shop, loads staging (raw is retired — no mapp    - { level: writer, username: etl_worker, database:e reporting layer
     - { level: reader, username: bi_reader, database: analytics, schema: reporting }
 
 # Levels (owner / writer / reader) are defined once, in config.tf, not in this file:
-#   reader = CONNECT, USAGE, SELECT (tables and sequences)
-#   writer = reader + INSERT, UPDATE, DELETE
-#   owner  = owner of the schema
+#   reader = CONNECT, 
+#   owner  = owne  v 
