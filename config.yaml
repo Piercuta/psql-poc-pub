@@ -35,8 +35,8 @@ configuration:
         - pgcrypto
 
   # One login per identity. The only supported authentication is "iam":
-  # Terraform creates a PostgreSQL role (rds_iam) and an IAM user (no policy).
-  # Attach rds-db:connect (or use an IAM role) outside this stack.
+  # Terraform creates only the PostgreSQL role (rds_iam) in the cluster.
+  # AWS IAM principals / rds-db:connect are managed outside this stack.
   logins:
     - { username: shop_owner, authentication: iam } # schema migrations of the shop
     - { username: analytics_owner, authentication: iam } # schema migrations of the data platform

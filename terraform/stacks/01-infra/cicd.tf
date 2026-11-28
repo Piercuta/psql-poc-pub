@@ -158,22 +158,6 @@ data "aws_iam_policy_document" "runner" {
     resources = [module.aurora.master_user_secret_arn]
   }
 
-  # IAM users created by 02-db-config for database logins (policies attached elsewhere)
-  statement {
-    sid = "ManageDbLoginIamUsers"
-    actions = [
-      "iam:CreateUser",
-      "iam:DeleteUser",
-      "iam:GetUser",
-      "iam:ListUserTags",
-      "iam:TagUser",
-      "iam:UntagUser",
-    ]
-    resources = [
-      "arn:${local.part}:iam::${local.acct}:user/db-logins/${var.state_key_prefix}-${var.environment}-*"
-    ]
-  }
-
   # Schema/database dump archives (destroy-schema workflow)
   statement {
     sid       = "ArchiveBucketList"

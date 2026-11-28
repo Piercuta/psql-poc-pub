@@ -76,5 +76,5 @@ Archives land in `s3://<db-archives-bucket>/archives/<env>/<db>/<schema>/<timest
 - The runner needs outbound internet (NAT). Aurora subnets stay isolated.
 - The CodeBuild GitHub source credential is unique per account and region.
 - The runner can read the Aurora master secret: keep the repo private and without fork PRs.
-- Application logins use IAM DB auth (`rds_iam` + IAM user, no policy in this stack).
+- Application logins use IAM DB auth (PostgreSQL role with `rds_iam` only; no AWS IAM users here).
 - Configure required reviewers on environments `dev` (normal apply) and `destroy` (drops).

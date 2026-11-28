@@ -21,8 +21,8 @@ locals {
 }
 
 # ---------------------------------------------------------------------------
-# Logins: PostgreSQL role with IAM DB auth + matching IAM user (no policy).
-# Apps attach rds-db:connect (or assume a role) outside this stack.
+# Logins: PostgreSQL roles only (rds_iam). No AWS IAM users/policies here —
+# callers bring their own IAM principal with rds-db:connect.
 # ---------------------------------------------------------------------------
 resource "postgresql_role" "login" {
   for_each = local.logins
@@ -32,19 +32,6 @@ resource "postgresql_role" "login" {
   roles = ["rds_iam"]
 
   depends_on = [terraform_data.validate_config]
-}
-
-resource "aws_iam_user" "login" {
-  for_each = local.logins
-
-  name = "${var.state_key_prefix}-${var.environment}-${each.key}"
-  path = "/db-logins/"
-
-  tags = {
-    Name       = each.key
-    DbLogin    = each.key
-    AuthMethod = "iam"
-  }
 }
 
 # On RDS/Aurora the master user is not a superuser: it must be a member of a

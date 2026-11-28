@@ -15,9 +15,9 @@ output "databases" {
   }
 }
 
-output "login_iam_users" {
-  description = "IAM user ARN for each database login (no policy attached here)."
-  value       = { for k, u in aws_iam_user.login : k => u.arn }
+output "logins" {
+  description = "PostgreSQL login roles created for IAM database authentication."
+  value       = keys(postgresql_role.login)
 }
 
 output "retired_schemas" {
