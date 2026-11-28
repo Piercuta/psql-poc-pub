@@ -3,8 +3,9 @@ data "aws_availability_zones" "available" {
 }
 
 locals {
-  name = "psql-poc-${var.environment}"
-  azs  = slice(data.aws_availability_zones.available.names, 0, var.az_count)
+  name                = "psql-poc-${var.environment}-test"
+  azs                 = slice(data.aws_availability_zones.available.names, 0, var.az_count)
+  snapshot_identifier = "psql-poc-dev-snap-1"
 }
 
 module "network" {
@@ -26,7 +27,7 @@ module "aurora" {
   engine_version      = var.engine_version
   min_capacity        = var.min_capacity
   max_capacity        = var.max_capacity
-  snapshot_identifier = var.snapshot_identifier
+  snapshot_identifier = local.snapshot_identifier
 
   # Dev settings: easy teardown.
   deletion_protection = false
