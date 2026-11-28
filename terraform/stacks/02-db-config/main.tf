@@ -17,13 +17,7 @@ data "aws_secretsmanager_secret_version" "master" {
 locals {
   db_host = data.terraform_remote_state.infra.outputs.cluster_endpoint
   db_port = data.terraform_remote_state.infra.outputs.cluster_port
-
-  # TEMP DEBUG: hardcoded master creds — REMOVE after diagnosis and rotate the password.
-  # (Secrets Manager path kept below for restore: jsondecode(data.aws_secretsmanager_secret_version.master.secret_string))
-  master = {
-    username = "postgres_admin"
-    password = "ji]myuGeJCykuef.1_iDr>r4CYng"
-  }
+  master  = jsondecode(data.aws_secretsmanager_secret_version.master.secret_string)
 }
 
 # ---------------------------------------------------------------------------
