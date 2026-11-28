@@ -33,6 +33,9 @@ env:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
   TF_WORKDIR: terraform/stacks/02-db-config
+  # Serialize provider connections — parallel refresh can yield flaky PAM errors on Aurora.
+  TF_CLI_ARGS_plan: "-parallelism=1"
+  TF_CLI_ARGS_apply: "-parallelism=1"
 
 jobs:
   plan:
@@ -60,12 +63,32 @@ jobs:
         run: terraform validate
         working-directory: ${{ env.TF_WORKDIR }}
 
+      - name: Preflight Aurora login (psql)
+        working-directory: ${{ env.TF_WORKDIR }}
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo dnf install -y postgresql17 || sudo dnf install -y postgresql15
+          fi
+          tf_out() { echo "$1" | terraform console | tr -d '"'; }
+          host=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_endpoint')
+          port=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_port')
+          secret_arn=$(tf_out 'data.terraform_remote_state.infra.outputs.master_user_secret_arn')
+          secret_json=$(aws secretsmanager get-secret-value --secret-id "${secret_arn}" --query SecretString --output text)
+          user=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["username"])')
+          export PGPASSWORD
+          PGPASSWORD=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["password"])')
+          echo "Preflight: host=${host} port=${port} user=${user}"
+          psql "host=${host} port=${port} dbname=postgres user=${user} sslmode=require connect_timeout=15" \
+            -v ON_ERROR_STOP=1 -c 'SELECT current_user, current_database();'
+          echo "Preflight OK"
+
       - name: Plan
         uses: ./.github/actions/terraform-plan
         with:
           working-directory: ${{ env.TF_WORKDIR }}
           title: 02-db-config
-          plan-args: -lock-timeout=5m
+          plan-args: -lock-timeout=5m -parallelism=1
 
   apply:
     name: Apply
@@ -87,6 +110,26 @@ jobs:
       - name: Init
         run: terraform init
         working-directory: ${{ env.TF_WORKDIR }}
+
+      - name: Preflight Aurora login (psql)
+        working-directory: ${{ env.TF_WORKDIR }}
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo dnf install -y postgresql17 || sudo dnf install -y postgresql15
+          fi
+          tf_out() { echo "$1" | terraform console | tr -d '"'; }
+          host=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_endpoint')
+          port=$(tf_out 'data.terraform_remote_state.infra.outputs.cluster_port')
+          secret_arn=$(tf_out 'data.terraform_remote_state.infra.outputs.master_user_secret_arn')
+          secret_json=$(aws secretsmanager get-secret-value --secret-id "${secret_arn}" --query SecretString --output text)
+          user=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["username"])')
+          export PGPASSWORD
+          PGPASSWORD=$(SECRET_JSON="${secret_json}" python3 -c 'import json,os; print(json.loads(os.environ["SECRET_JSON"])["password"])')
+          echo "Preflight: host=${host} port=${port} user=${user}"
+          psql "host=${host} port=${port} dbname=postgres user=${user} sslmode=require connect_timeout=15" \
+            -v ON_ERROR_STOP=1 -c 'SELECT current_user, current_database();'
+          echo "Preflight OK"
 
       - name: Apply
         uses: ./.github/actions/terraform-apply
