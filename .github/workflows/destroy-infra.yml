@@ -47,7 +47,7 @@ jobs:
   #   needs: validate
   #   environment: destroy
   #   runs-on:
-  #     - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
+  #     - codebuild-psql-poc-dev-test-runner-${{ github.run_id }}-${{ github.run_attempt }}
   #     - destroy-db-config
   #   env:
   #     TF_WORKDIR: terraform/stacks/02-db-config

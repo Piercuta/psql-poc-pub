@@ -41,7 +41,7 @@ jobs:
   plan:
     name: Plan
     runs-on:
-      - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
+      - codebuild-psql-poc-dev-test-runner-${{ github.run_id }}-${{ github.run_attempt }}
       - plan
     steps:
       - uses: actions/checkout@v4
@@ -77,7 +77,7 @@ jobs:
     # Configure required reviewers on the "dev" environment in GitHub settings.
     environment: dev
     runs-on:
-      - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
+      - codebuild-psql-poc-dev-test-runner-${{ github.run_id }}-${{ github.run_attempt }}
       - apply
     steps:
       - uses: actions/checkout@v4

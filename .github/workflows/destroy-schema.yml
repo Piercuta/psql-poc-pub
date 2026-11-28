@@ -52,7 +52,7 @@ jobs:
   validate:
     name: Validate retired
     runs-on:
-      - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
+      - codebuild-psql-poc-dev-test-runner-${{ github.run_id }}-${{ github.run_attempt }}
       - validate
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +74,7 @@ jobs:
     needs: validate
     environment: destroy
     runs-on:
-      - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
+      - codebuild-psql-poc-dev-test-runner-${{ github.run_id }}-${{ github.run_attempt }}
       - destroy
     steps:
       - uses: actions/checkout@v4
