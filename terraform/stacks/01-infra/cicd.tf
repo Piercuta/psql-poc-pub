@@ -158,22 +158,19 @@ data "aws_iam_policy_document" "runner" {
     resources = [module.aurora.master_user_secret_arn]
   }
 
-  # Application credentials created by the 02-db-config stack
+  # IAM users created by 02-db-config for database logins (policies attached elsewhere)
   statement {
-    sid = "ManageAppSecrets"
+    sid = "ManageDbLoginIamUsers"
     actions = [
-      "secretsmanager:CreateSecret",
-      "secretsmanager:DeleteSecret",
-      "secretsmanager:DescribeSecret",
-      "secretsmanager:GetSecretValue",
-      "secretsmanager:GetResourcePolicy",
-      "secretsmanager:PutSecretValue",
-      "secretsmanager:UpdateSecret",
-      "secretsmanager:TagResource",
-      "secretsmanager:UntagResource",
+      "iam:CreateUser",
+      "iam:DeleteUser",
+      "iam:GetUser",
+      "iam:ListUserTags",
+      "iam:TagUser",
+      "iam:UntagUser",
     ]
     resources = [
-      "arn:${local.part}:secretsmanager:${var.region}:${local.acct}:secret:${var.state_key_prefix}/${var.environment}/*"
+      "arn:${local.part}:iam::${local.acct}:user/db-logins/${var.state_key_prefix}-${var.environment}-*"
     ]
   }
 

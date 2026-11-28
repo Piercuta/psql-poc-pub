@@ -15,9 +15,9 @@ output "databases" {
   }
 }
 
-output "login_secrets" {
-  description = "Secrets Manager secret ARN holding the credentials of each login."
-  value       = { for k, s in aws_secretsmanager_secret.login : k => s.arn }
+output "login_iam_users" {
+  description = "IAM user ARN for each database login (no policy attached here)."
+  value       = { for k, u in aws_iam_user.login : k => u.arn }
 }
 
 output "retired_schemas" {

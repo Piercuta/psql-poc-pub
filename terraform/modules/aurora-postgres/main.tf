@@ -65,6 +65,9 @@ resource "aws_rds_cluster" "this" {
   # The master password is generated and rotated by RDS and stored in Secrets Manager.
   manage_master_user_password = true
 
+  # Required so application logins can authenticate with IAM tokens (rds_iam).
+  iam_database_authentication_enabled = true
+
   db_subnet_group_name            = aws_db_subnet_group.this.name
   vpc_security_group_ids          = [aws_security_group.this.id]
   db_cluster_parameter_group_name = aws_rds_cluster_parameter_group.this.name

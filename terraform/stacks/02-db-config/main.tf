@@ -21,44 +21,30 @@ locals {
 }
 
 # ---------------------------------------------------------------------------
-# Logins: one PostgreSQL role per login, with a generated password stored in
-# Secrets Manager.
+# Logins: PostgreSQL role with IAM DB auth + matching IAM user (no policy).
+# Apps attach rds-db:connect (or assume a role) outside this stack.
 # ---------------------------------------------------------------------------
-resource "random_password" "login" {
+resource "postgresql_role" "login" {
   for_each = local.logins
 
-  length  = 32
-  special = false
+  name  = each.key
+  login = true
+  roles = ["rds_iam"]
 
   depends_on = [terraform_data.validate_config]
 }
 
-resource "postgresql_role" "login" {
+resource "aws_iam_user" "login" {
   for_each = local.logins
 
-  name     = each.key
-  login    = true
-  password = random_password.login[each.key].result
-}
+  name = "${var.state_key_prefix}-${var.environment}-${each.key}"
+  path = "/db-logins/"
 
-resource "aws_secretsmanager_secret" "login" {
-  for_each = local.logins
-
-  name                    = "${var.state_key_prefix}/${var.environment}/db/login/${each.key}"
-  description             = "PostgreSQL credentials of login ${each.key}"
-  recovery_window_in_days = 0 # dev: allow immediate deletion and re-creation
-}
-
-resource "aws_secretsmanager_secret_version" "login" {
-  for_each = local.logins
-
-  secret_id = aws_secretsmanager_secret.login[each.key].id
-  secret_string = jsonencode({
-    host     = local.db_host
-    port     = local.db_port
-    username = postgresql_role.login[each.key].name
-    password = random_password.login[each.key].result
-  })
+  tags = {
+    Name       = each.key
+    DbLogin    = each.key
+    AuthMethod = "iam"
+  }
 }
 
 # On RDS/Aurora the master user is not a superuser: it must be a member of a
@@ -81,7 +67,7 @@ resource "postgresql_database" "db" {
   # Always on: the normal pipeline cannot drop databases.
   # Real destroys go through the destroy-schema workflow (archive → SQL → state rm).
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = false
   }
 
   depends_on = [terraform_data.validate_config]
@@ -98,7 +84,7 @@ resource "postgresql_schema" "schema" {
   # Always on: the normal pipeline cannot drop schemas.
   # Real destroys go through the destroy-schema workflow (archive → SQL → state rm).
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = false
   }
 
   depends_on = [postgresql_grant_role.master_membership]

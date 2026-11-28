@@ -36,7 +36,7 @@ locals {
 
   logins = {
     for l in local.config.logins : l.username => {
-      authentication = try(l.authentication, "password")
+      authentication = try(l.authentication, "iam")
     }
   }
 
@@ -146,8 +146,8 @@ locals {
 resource "terraform_data" "validate_config" {
   lifecycle {
     precondition {
-      condition     = alltrue([for l in local.logins : l.authentication == "password"])
-      error_message = "Only authentication \"password\" is supported for logins."
+      condition     = alltrue([for l in local.logins : l.authentication == "iam"])
+      error_message = "Only authentication \"iam\" is supported for logins."
     }
 
     precondition {
