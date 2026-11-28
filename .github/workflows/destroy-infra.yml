@@ -42,61 +42,61 @@ jobs:
             exit 1
           fi
 
-  destroy-db-config:
-    name: Destroy 02-db-config
-    needs: validate
-    environment: destroy
-    runs-on:
-      - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
-      - destroy-db-config
-    env:
-      TF_WORKDIR: terraform/stacks/02-db-config
-    steps:
-      - uses: actions/checkout@v4
+  # destroy-db-config:
+  #   name: Destroy 02-db-config
+  #   needs: validate
+  #   environment: destroy
+  #   runs-on:
+  #     - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
+  #     - destroy-db-config
+  #   env:
+  #     TF_WORKDIR: terraform/stacks/02-db-config
+  #   steps:
+  #     - uses: actions/checkout@v4
 
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: "~> 1.14"
-          terraform_wrapper: false
+  #     - uses: hashicorp/setup-terraform@v3
+  #       with:
+  #         terraform_version: "~> 1.14"
+  #         terraform_wrapper: false
 
-      - name: Init
-        run: terraform init -input=false
-        working-directory: ${{ env.TF_WORKDIR }}
+  #     - name: Init
+  #       run: terraform init -input=false
+  #       working-directory: ${{ env.TF_WORKDIR }}
 
-      - name: Destroy
-        working-directory: ${{ env.TF_WORKDIR }}
-        run: |
-          set -euo pipefail
-          set +e
-          terraform destroy -input=false -no-color -auto-approve -lock-timeout=5m 2>&1 | tee destroy.txt
-          code=${PIPESTATUS[0]}
-          set -e
-          {
-            echo "## Terraform destroy: 02-db-config"
-            echo
-            if [ "${code}" -ne 0 ]; then
-              echo "**Destroy failed.** Last lines:"
-              echo
-              echo '```'
-              tail -n 80 destroy.txt
-              echo '```'
-            else
-              echo "**$(grep -E '^Destroy complete!' destroy.txt | tail -1 || echo Destroy finished)**"
-              echo
-              echo "<details><summary>Full destroy log</summary>"
-              echo
-              echo '```'
-              head -c 500000 destroy.txt
-              echo
-              echo '```'
-              echo "</details>"
-            fi
-          } >> "${GITHUB_STEP_SUMMARY}"
-          exit "${code}"
+  #     - name: Destroy
+  #       working-directory: ${{ env.TF_WORKDIR }}
+  #       run: |
+  #         set -euo pipefail
+  #         set +e
+  #         terraform destroy -input=false -no-color -auto-approve -lock-timeout=5m 2>&1 | tee destroy.txt
+  #         code=${PIPESTATUS[0]}
+  #         set -e
+  #         {
+  #           echo "## Terraform destroy: 02-db-config"
+  #           echo
+  #           if [ "${code}" -ne 0 ]; then
+  #             echo "**Destroy failed.** Last lines:"
+  #             echo
+  #             echo '```'
+  #             tail -n 80 destroy.txt
+  #             echo '```'
+  #           else
+  #             echo "**$(grep -E '^Destroy complete!' destroy.txt | tail -1 || echo Destroy finished)**"
+  #             echo
+  #             echo "<details><summary>Full destroy log</summary>"
+  #             echo
+  #             echo '```'
+  #             head -c 500000 destroy.txt
+  #             echo
+  #             echo '```'
+  #             echo "</details>"
+  #           fi
+  #         } >> "${GITHUB_STEP_SUMMARY}"
+  #         exit "${code}"
 
   destroy-infra:
     name: Destroy 01-infra
-    needs: destroy-db-config
+    needs: validate
     environment: destroy
     runs-on: ubuntu-latest
     env:
