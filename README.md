@@ -65,7 +65,8 @@ Archives land in `s3://<db-archives-bucket>/archives/<env>/<db>/<schema>/<timest
 |----------|--------|--------|
 | `terraform-infra.yml` | 01-infra | GitHub-hosted (`ubuntu-latest`) with AWS OIDC |
 | `terraform-db-config.yml` | 02-db-config | CodeBuild runner inside the VPC |
-| `destroy-schema.yml` | 02-db-config (destroy path) | CodeBuild runner + environment `destroy` |
+| `destroy-schema.yml` | 02-db-config (schema drop path) | CodeBuild runner + environment `destroy` |
+| `destroy-infra.yml` | 02-db-config then 01-infra | CodeBuild then `ubuntu-latest` + OIDC; env `destroy` |
 
 `terraform-infra.yml` needs repository variables `AWS_PLAN_ROLE_ARN` and `AWS_APPLY_ROLE_ARN`
 (OIDC roles; see earlier setup notes).

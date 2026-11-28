@@ -1,0 +1,150 @@
+name: Destroy infra
+
+# Full teardown of the POC:
+#   1. terraform destroy 02-db-config (CodeBuild runner — needs Aurora + runner still up)
+#   2. terraform destroy 01-infra     (GitHub-hosted + OIDC — removes VPC, Aurora, runner)
+#
+# Prerequisites:
+#   - GitHub environment "destroy" with required reviewers
+#   - Repository variable AWS_APPLY_ROLE_ARN (same OIDC role as infra apply; must allow destroy)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "destroy" to confirm irreversible teardown of db-config + infra
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: destroy-infra-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  validate:
+    name: Validate confirm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require confirm=destroy
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.confirm }}" != "destroy" ]; then
+            echo "Refusing: confirm must be exactly 'destroy' (got '${{ inputs.confirm }}')." >&2
+            exit 1
+          fi
+
+  destroy-db-config:
+    name: Destroy 02-db-config
+    needs: validate
+    environment: destroy
+    runs-on:
+      - codebuild-psql-poc-dev-runner-${{ github.run_id }}-${{ github.run_attempt }}
+      - destroy-db-config
+    env:
+      TF_WORKDIR: terraform/stacks/02-db-config
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.14"
+          terraform_wrapper: false
+
+      - name: Init
+        run: terraform init -input=false
+        working-directory: ${{ env.TF_WORKDIR }}
+
+      - name: Destroy
+        working-directory: ${{ env.TF_WORKDIR }}
+        run: |
+          set -euo pipefail
+          set +e
+          terraform destroy -input=false -no-color -auto-approve -lock-timeout=5m 2>&1 | tee destroy.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          {
+            echo "## Terraform destroy: 02-db-config"
+            echo
+            if [ "${code}" -ne 0 ]; then
+              echo "**Destroy failed.** Last lines:"
+              echo
+              echo '```'
+              tail -n 80 destroy.txt
+              echo '```'
+            else
+              echo "**$(grep -E '^Destroy complete!' destroy.txt | tail -1 || echo Destroy finished)**"
+              echo
+              echo "<details><summary>Full destroy log</summary>"
+              echo
+              echo '```'
+              head -c 500000 destroy.txt
+              echo
+              echo '```'
+              echo "</details>"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${code}"
+
+  destroy-infra:
+    name: Destroy 01-infra
+    needs: destroy-db-config
+    environment: destroy
+    runs-on: ubuntu-latest
+    env:
+      TF_WORKDIR: terraform/stacks/01-infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.14"
+          terraform_wrapper: false
+
+      - name: Init
+        run: terraform init -input=false
+        working-directory: ${{ env.TF_WORKDIR }}
+
+      - name: Destroy
+        working-directory: ${{ env.TF_WORKDIR }}
+        run: |
+          set -euo pipefail
+          set +e
+          terraform destroy -input=false -no-color -auto-approve -lock-timeout=5m 2>&1 | tee destroy.txt
+          code=${PIPESTATUS[0]}
+          set -e
+          {
+            echo "## Terraform destroy: 01-infra"
+            echo
+            if [ "${code}" -ne 0 ]; then
+              echo "**Destroy failed.** Last lines:"
+              echo
+              echo '```'
+              tail -n 80 destroy.txt
+              echo '```'
+            else
+              echo "**$(grep -E '^Destroy complete!' destroy.txt | tail -1 || echo Destroy finished)**"
+              echo
+              echo "<details><summary>Full destroy log</summary>"
+              echo
+              echo '```'
+              head -c 500000 destroy.txt
+              echo
+              echo '```'
+              echo "</details>"
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${code}"
