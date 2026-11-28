@@ -52,11 +52,9 @@ configuration:
   mappings:
     # Ownership
     - { level: owner, username: bi_admin, database: analytics, schema: reporting } # overrides analytics_owner
-
     # Shop backend: writes orders, only reads the catalog
     - { level: writer, username: shop_api, database: shop, schema: orders }
     - { level: reader, username: shop_api, database: shop, schema: catalog }
-
     # ETL: extracts from the shop, loads staging (raw is retired — no mapp    - { level: writer, username: etl_worker, database:e reporting layer
     - { level: reader, username: bi_reader, database: analytics, schema: reporting }
 
